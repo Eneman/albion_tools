@@ -63,6 +63,10 @@ const STRINGS = {
     bulkEmptyText:
       'Fill in the raw resources you own — the tool will plan the climb to the highest tier you have for each type and grade.',
     bulkPlanTitle: 'Planned output',
+    craftMaxAll: 'Craft max: all tiers',
+    craftMaxAllHint: 'Refine the whole stock from the top tier down — each tier crafts its maximum and leftovers drop to the tier below. The Missing list shows what to gather to use it all.',
+    craftMaxAllNote: 'Every tier crafts its maximum from the top down; the Missing list shows what you still need to gather to use all your raw at every tier.',
+    craftMaxAllSummary: 'Refined output you keep at each tier once the whole stock has been refined.',
     ariaOwned: 'How many {name} you already have',
   },
   fr: {
@@ -118,6 +122,10 @@ const STRINGS = {
     bulkEmptyText:
       "Renseignez les ressources brutes que vous possédez — l'outil planifiera la montée au niveau maximal pour chaque type et chaque grade.",
     bulkPlanTitle: 'Production prévue',
+    craftMaxAll: 'Max : tous les niveaux',
+    craftMaxAllHint: "Raffine tout le stock du niveau le plus haut vers le bas — chaque niveau fabrique son maximum et le surplus descend d'un niveau. La liste Manquant indique ce qu'il reste à récolter pour tout utiliser.",
+    craftMaxAllNote: "Chaque niveau fabrique son maximum du plus haut vers le bas ; la liste Manquant indique ce que vous devez encore récolter pour utiliser tout votre stock à chaque niveau.",
+    craftMaxAllSummary: 'Production raffinée conservée à chaque niveau une fois tout le stock raffiné.',
     ariaOwned: 'Combien de {name} avez-vous déjà',
   },
 }

@@ -356,4 +356,92 @@ const eq = (actual, expected, label) => {
   eq(bulkCompute({ 'stone:5:raw@4': '10' }).plans.length, 0, 'bulk: stone .4 plans nothing')
 }
 
+// --- Craft-max-all: enough stock refines everything, nothing missing -----
+// Ore, plain, raw: T5=10 T4=20 T3=100 T2=100 (T2=1, T3=2, T4=2, T5=3 raw).
+// Each tier's own raw is fully used; the plan is the leftover per tier.
+{
+  const { plans, rows } = bulkCompute(
+    { 'ore:5:raw': '10', 'ore:4:raw': '20', 'ore:3:raw': '100', 'ore:2:raw': '100' },
+    { craftMaxAll: true },
+  )
+  const qty = (id) => plans.find((p) => p.targetId === id)?.quantity
+  eq(plans.length, 4, 'maxall: one plan per tier')
+  eq(qty('ore:2:refined'), 50, 'maxall: T2 bar = 50')
+  eq(qty('ore:3:refined'), 40, 'maxall: T3 bar = 40 (10 pushed up)')
+  eq(qty('ore:4:refined'), 7, 'maxall: T4 bar = 7 (3 pushed up)')
+  eq(qty('ore:5:refined'), 3, 'maxall: T5 bar = 3 (top)')
+  eq(rows.length, 0, 'maxall: nothing missing when stock is sufficient')
+}
+
+// --- Craft-max-all: the Missing list shows what to gather, top-down ------
+// 1000 T5 + 2000 T4 ore, no T3/T2. Using all T5 (333 bars) needs 333 T4 bars;
+// all T4 (1000 bars) leaves 667; those 1000 T4 bars need 1000 T3 bars → the
+// shortfall cascades to raw: 2000 T3 ore + 1000 T2 ore.
+{
+  const { plans, rows } = bulkCompute(
+    { 'ore:5:raw': '1000', 'ore:4:raw': '2000' },
+    { craftMaxAll: true },
+  )
+  const qty = (id) => plans.find((p) => p.targetId === id)?.quantity
+  eq(qty('ore:5:refined'), 333, 'maxall: 333 T5 bars (all T5 ore)')
+  eq(qty('ore:4:refined'), 667, 'maxall: 667 T4 bars left after T5 took 333')
+  eq(qty('ore:3:refined'), undefined, 'maxall: no T3 bar (no T3 ore)')
+  const miss = (id) => rows.find((r) => r.id === id)?.missing
+  eq(miss('ore:5:raw'), undefined, 'maxall: T5 ore fully owned (no missing row)')
+  eq(miss('ore:4:raw'), undefined, 'maxall: T4 ore fully owned (no missing row)')
+  eq(miss('ore:3:raw'), 2000, 'maxall: need 2000 T3 ore')
+  eq(miss('ore:2:raw'), 1000, 'maxall: need 1000 T2 ore')
+}
+
+// --- Craft-max-all: stone reports the block shortfall as plain rocks -----
+{
+  const { plans, rows } = bulkCompute(
+    { 'stone:5:raw': '10', 'stone:4:raw': '20', 'stone:3:raw': '100', 'stone:2:raw': '100' },
+    { craftMaxAll: true },
+  )
+  const qty = (id) => plans.find((p) => p.targetId === id)?.quantity
+  eq(qty('stone:2:refined'), 50, 'maxall stone: T2 block = 50')
+  eq(qty('stone:3:refined'), 40, 'maxall stone: T3 block = 40')
+  eq(qty('stone:4:refined'), 7, 'maxall stone: T4 block = 7')
+  eq(qty('stone:5:refined'), 3, 'maxall stone: T5 block = 3')
+  eq(rows.length, 0, 'maxall stone: sufficient stock → nothing missing')
+}
+
+// --- Craft-max-all: enchanted grade climbs on the plain bottom ----------
+// Wood .1: T4.1 raw = 20; plain T3 = 100, T2 = 100. Plain runs first
+// (T2→100, T3→50); then T4.1 consumes 10 plain T3 (40 left).
+{
+  const { plans, rows } = bulkCompute(
+    { 'wood:4:raw@1': '20', 'wood:3:raw': '100', 'wood:2:raw': '100' },
+    { craftMaxAll: true },
+  )
+  const qty = (id) => plans.find((p) => p.targetId === id)?.quantity
+  eq(qty('wood:2:refined'), 50, 'maxall: plain T2 plank = 50')
+  eq(qty('wood:3:refined'), 40, 'maxall: plain T3 plank = 40 after .1 took 10')
+  eq(qty('wood:4:refined@1'), 10, 'maxall: T4.1 plank = 10')
+  eq(rows.length, 0, 'maxall: enchanted chain fully covered')
+}
+
+// --- Craft-max-all: a gap in the chain shows the missing to bridge it ----
+// No T4 ore: using all T5 (3 bars) needs 3 T4 bars → 6 T4 ore missing; the
+// T5 plan is still shown (ambitious) alongside that shortfall.
+{
+  const { plans, rows } = bulkCompute(
+    { 'ore:5:raw': '10', 'ore:3:raw': '100', 'ore:2:raw': '100' },
+    { craftMaxAll: true },
+  )
+  const qty = (id) => plans.find((p) => p.targetId === id)?.quantity
+  eq(qty('ore:5:refined'), 3, 'maxall: T5 plan shown despite the gap')
+  eq(qty('ore:3:refined'), 47, 'maxall: T3 = 50 − 3 fed to T4')
+  const miss = (id) => rows.find((r) => r.id === id)?.missing
+  eq(miss('ore:4:raw'), 6, 'maxall: need 6 T4 ore to bridge the gap')
+}
+
+// --- Craft-max-all: empty stock plans nothing ---------------------------
+{
+  const { plans, rows } = bulkCompute({}, { craftMaxAll: true })
+  eq(plans.length, 0, 'maxall: empty stock → no plans')
+  eq(rows.length, 0, 'maxall: empty stock → no rows')
+}
+
 console.log(process.exitCode ? '\nSome checks failed.' : '\nAll checks passed.')

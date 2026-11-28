@@ -224,6 +224,47 @@ a {
   margin-bottom: 4px;
 }
 
+.panel-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Bulk "craft max: all tiers" toggle — a compact pill that lights up gold. */
+.bulk-max-toggle {
+  padding: 6px 12px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
+}
+
+.bulk-max-toggle:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--gold);
+}
+
+.bulk-max-toggle.is-active {
+  color: var(--gold-bright);
+  background: rgba(216, 169, 78, 0.18);
+  border-color: var(--gold);
+}
+
+.bulk-max-toggle:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--gold);
+}
+
+.bulk-max-toggle:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .panel h2 {
   margin: 0;
   font-size: 1.05rem;

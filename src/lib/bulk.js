@@ -1,5 +1,10 @@
 import { computeRequirements, sortRows } from './calculate.js'
-import { RECIPES, TIERS, TYPES, makeId } from '../data/resources.js'
+import {
+  RECIPES,
+  TIERS,
+  TYPES,
+  makeId,
+} from '../data/resources.js'
 
 /** Enchantment grades — .0 is the plain resource, .1–.4 exist from T4 up. */
 export const GRADES = [0, 1, 2, 3, 4]
@@ -35,9 +40,12 @@ const amount = (value) => {
  * stays 1:1) and topping up with plain ones.
  *
  * @param {Record<string, string|number>} owned raw amounts keyed by id
+ * @param {{ craftMaxAll?: boolean }} [options]
  * @returns {{ plans: Array<{type: string, tier: number, grade: number, targetId: string, quantity: number}>, rows: Array<{id: string, needed: number, possessed: number, missing: number}>}}
  */
-export function bulkCompute(owned) {
+export function bulkCompute(owned, { craftMaxAll = false } = {}) {
+  if (craftMaxAll) return bulkComputeMaxAll(owned)
+
   const plans = []
   const rowsById = new Map()
   // Working copy of the stock: every chain spends from it as it walks.
@@ -192,4 +200,165 @@ function stoneRows(plan, owned) {
   }
 
   return rows
+}
+
+/* ------------------------------------------------------------------ *
+ * Craft-max-all: refine the whole stock, and list what is still
+ * missing to do it.
+ * ------------------------------------------------------------------ */
+
+const TYPE_ORDER = Object.fromEntries(TYPES.map((t, i) => [t.id, i]))
+const GREST = TIERS // [2 … 8]
+
+/**
+ * Alternative bulk goal: refine *all* of the raw stock, tier by tier from the
+ * top down, and show what is still missing to pull it off.
+ *
+ * For each tier we compute `E[t]` — the total amount of that tier's refined
+ * that has to be produced — as the larger of "what this tier's own raw can
+ * make" and "what the tier above needs". The tier's final output is then
+ * `E[t]` minus what the tier above consumes, and the missing raw is whatever
+ * the tier's own stock cannot cover. Walking `E` down the chain turns a single
+ * top-tier goal into a concrete gather list: use all the T5, then all the T4
+ * left over, and so on to T2.
+ *
+ * The plain (`.0`) chain also produces the plain T3 that every enchanted T4
+ * refines from, so the enchanted grades' T4 demand is folded into the plain
+ * T3 requirement. Stone is special: blocks are never enchanted, so every rock
+ * grade feeds plain blocks (an enchanted rock yields ×2/×4/×8), and the
+ * shortfall is reported as plain rocks.
+ *
+ * @param {Record<string, string|number>} owned raw amounts keyed by id
+ * @returns {{ plans: Array<{type: string, tier: number, grade: number, targetId: string, quantity: number}>, rows: Array<{id: string, needed: number, possessed: number, missing: number}>}}
+ */
+function bulkComputeMaxAll(owned) {
+  const getRaw = (type, tier, grade) => amount(owned[makeId(type, tier, 'raw', grade)])
+
+  const plans = []
+  const rows = []
+  for (const { id: type } of TYPES) {
+    if (type === 'stone') stoneMaxAll(type, getRaw, plans, rows)
+    else nonStoneMaxAll(type, getRaw, plans, rows)
+  }
+
+  plans.sort(
+    (a, b) =>
+      TYPE_ORDER[a.type] - TYPE_ORDER[b.type] || a.tier - b.tier || a.grade - b.grade,
+  )
+  return { plans, rows: sortRows(rows) }
+}
+
+/** Record a final-output plan line when the tier actually keeps some. */
+function pushPlan(plans, type, tier, grade, quantity) {
+  if (quantity <= 0) return
+  plans.push({ type, tier, grade, targetId: makeId(type, tier, 'refined', grade), quantity })
+}
+
+/** Record a raw shortfall (only rows the user still has to gather). */
+function pushMissing(rows, id, needed, possessed) {
+  if (needed > possessed) rows.push({ id, needed, possessed, missing: needed - possessed })
+}
+
+/**
+ * Per-tier plan + missing for one non-stone type, across every grade.
+ *
+ * `E[grade][tier]` is the total refined that must be produced there. It is the
+ * running max of the tier's own craft capacity and everything above it needs,
+ * so a tier is never asked for less than the tier above consumes. The plain
+ * T3 requirement additionally absorbs every enchanted T4's bottom input.
+ */
+function nonStoneMaxAll(type, getRaw, plans, rows) {
+  const grades = gradesFor(type)
+  const cap = {} // grade -> tier -> crafts the tier's own raw affords
+  for (const grade of grades) {
+    cap[grade] = {}
+    const tiers = grade === 0 ? GREST : GREST.filter((tier) => tier >= 4)
+    for (const tier of tiers) {
+      cap[grade][tier] = Math.floor(getRaw(type, tier, grade) / RECIPES[tier].raw)
+    }
+  }
+
+  const E = {}
+  // Enchanted grades first: their T4 demand feeds the plain T3 requirement.
+  for (const grade of grades) {
+    if (grade === 0) continue
+    E[grade] = {}
+    let above = 0
+    for (const tier of [8, 7, 6, 5, 4]) {
+      above = Math.max(cap[grade][tier], above)
+      E[grade][tier] = above
+    }
+    for (const tier of [8, 7, 6, 5, 4]) {
+      pushPlan(plans, type, tier, grade, E[grade][tier] - (tier === 8 ? 0 : E[grade][tier + 1]))
+    }
+  }
+
+  // Plain chain.
+  E[0] = {}
+  let above = 0
+  for (const tier of [8, 7, 6, 5, 4]) {
+    above = Math.max(cap[0][tier], above)
+    E[0][tier] = above
+  }
+  // Plain T3 must also cover every enchanted T4's bottom input.
+  let d3 = E[0][4]
+  for (const grade of grades) if (grade > 0) d3 += E[grade][4]
+  E[0][3] = Math.max(cap[0][3], d3)
+  E[0][2] = Math.max(cap[0][2], E[0][3])
+
+  for (const tier of [8, 7, 6, 5, 4]) {
+    pushPlan(plans, type, tier, 0, E[0][tier] - (tier === 8 ? 0 : E[0][tier + 1]))
+  }
+  pushPlan(plans, type, 3, 0, E[0][3] - d3)
+  pushPlan(plans, type, 2, 0, E[0][2] - E[0][3])
+
+  // Missing raw: what each tier needs to reach E, beyond what is owned.
+  for (const grade of grades) {
+    const tiers = grade === 0 ? GREST : GREST.filter((tier) => tier >= 4)
+    for (const tier of tiers) {
+      pushMissing(
+        rows,
+        makeId(type, tier, 'raw', grade),
+        E[grade][tier] * RECIPES[tier].raw,
+        getRaw(type, tier, grade),
+      )
+    }
+  }
+}
+
+/**
+ * Per-tier plan + missing for stone. A tier's own rocks (every grade) make
+ * `cap[tier]` blocks; `E[tier]` is the running max with the tier above. The
+ * block shortfall is reported as plain rocks to gather.
+ */
+function stoneMaxAll(type, getRaw, plans, rows) {
+  const cap = {}
+  for (const tier of GREST) {
+    let blocks = 0
+    for (const grade of gradesFor('stone')) {
+      blocks += Math.floor(getRaw(type, tier, grade) / RECIPES[tier].raw) * 2 ** grade
+    }
+    cap[tier] = blocks
+  }
+
+  const E = {}
+  let above = 0
+  for (const tier of [8, 7, 6, 5, 4, 3, 2]) {
+    above = Math.max(cap[tier], above)
+    E[tier] = above
+  }
+
+  for (const tier of GREST) {
+    pushPlan(plans, type, tier, 0, E[tier] - (tier === 8 ? 0 : E[tier + 1]))
+    // Blocks the tier cannot cover from its own rocks, as plain rocks to gather.
+    const shortfall = E[tier] - cap[tier]
+    if (shortfall > 0) {
+      pushMissing(
+        rows,
+        makeId(type, tier, 'raw', 0),
+        getRaw(type, tier, 0) + shortfall * RECIPES[tier].raw,
+        getRaw(type, tier, 0),
+      )
+    }
+  }
 }

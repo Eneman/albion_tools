@@ -14,10 +14,10 @@ import { useI18n } from '../i18n.jsx'
  * grade), the planned outputs are listed, and every shortfall gathers into a
  * single missing list.
  */
-export default function BulkView({ bulk, onChange }) {
+export default function BulkView({ bulk, onChange, craftMaxAll = false, onCraftMaxAllChange }) {
   const { t, lang, resourceName } = useI18n()
 
-  const { plans, rows } = useMemo(() => bulkCompute(bulk), [bulk])
+  const { plans, rows } = useMemo(() => bulkCompute(bulk, { craftMaxAll }), [bulk, craftMaxAll])
   const hasStock = Object.values(bulk).some((v) => v !== '' && v != null)
 
   const setCell = (id, value) => onChange({ ...bulk, [id]: value })
@@ -27,14 +27,26 @@ export default function BulkView({ bulk, onChange }) {
       <section className="panel">
         <div className="panel-head">
           <h2>{t('bulkStockTitle')}</h2>
-          <button
-            type="button"
-            className="btn-ghost"
-            onClick={() => onChange({})}
-            disabled={!hasStock}
-          >
-            {t('clearStock')}
-          </button>
+          <div className="panel-actions">
+            <button
+              type="button"
+              className={`bulk-max-toggle ${craftMaxAll ? 'is-active' : ''}`}
+              aria-pressed={craftMaxAll}
+              onClick={() => onCraftMaxAllChange?.(!craftMaxAll)}
+              disabled={!hasStock}
+              title={t('craftMaxAllHint')}
+            >
+              {t('craftMaxAll')}
+            </button>
+            <button
+              type="button"
+              className="btn-ghost"
+              onClick={() => onChange({})}
+              disabled={!hasStock}
+            >
+              {t('clearStock')}
+            </button>
+          </div>
         </div>
 
         <div className="bulk-grid">
@@ -78,7 +90,7 @@ export default function BulkView({ bulk, onChange }) {
           ))}
         </div>
 
-        <p className="recipe-note">{t('bulkNote')}</p>
+        <p className="recipe-note">{craftMaxAll ? t('craftMaxAllNote') : t('bulkNote')}</p>
       </section>
 
       {plans.length === 0 ? (
@@ -93,6 +105,7 @@ export default function BulkView({ bulk, onChange }) {
             <div className="panel-head">
               <h2>{t('bulkPlanTitle')}</h2>
             </div>
+            {craftMaxAll && <p className="summary">{t('craftMaxAllSummary')}</p>}
             <ul className="bulk-plans">
               {plans.map((plan) => (
                 <li className="bulk-plan" key={plan.targetId}>

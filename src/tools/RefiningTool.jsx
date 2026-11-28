@@ -39,6 +39,7 @@ const INITIAL_BULK =
   INITIAL.bulk && typeof INITIAL.bulk === 'object' && !Array.isArray(INITIAL.bulk)
     ? INITIAL.bulk
     : {}
+const INITIAL_CRAFT_MAX_ALL = INITIAL.craftMaxAll === true
 
 /**
  * The refining calculator, in two modes behind a toggle:
@@ -60,17 +61,18 @@ export default function RefiningTool() {
   const [quantity, setQuantity] = useState(String(INITIAL.quantity ?? '1'))
   const [possessed, setPossessed] = useState(INITIAL.possessed ?? {})
   const [bulk, setBulk] = useState(INITIAL_BULK)
+  const [craftMaxAll, setCraftMaxAll] = useState(INITIAL_CRAFT_MAX_ALL)
 
   useEffect(() => {
     try {
       localStorage.setItem(
         STORAGE_KEY,
-        JSON.stringify({ mode, selectedId, enchant, quantity, possessed, bulk }),
+        JSON.stringify({ mode, selectedId, enchant, quantity, possessed, bulk, craftMaxAll }),
       )
     } catch {
       // storage unavailable (private mode) — the tool still works, just not persisted
     }
-  }, [mode, selectedId, enchant, quantity, possessed, bulk])
+  }, [mode, selectedId, enchant, quantity, possessed, bulk, craftMaxAll])
 
   const target = selectedId ? parseId(selectedId) : null
   // A grade is only meaningful from T4 up (and stone stops at .3), so clamp
@@ -150,7 +152,12 @@ export default function RefiningTool() {
       </div>
 
       {mode === 'bulk' ? (
-        <BulkView bulk={bulk} onChange={setBulk} />
+        <BulkView
+          bulk={bulk}
+          onChange={setBulk}
+          craftMaxAll={craftMaxAll}
+          onCraftMaxAllChange={setCraftMaxAll}
+        />
       ) : (
         <>
           <section className="panel">
