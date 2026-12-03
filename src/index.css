@@ -1,19 +1,19 @@
 /* ---------- Design tokens ---------- */
 :root {
-  --bg: #14110e;
-  --bg-raised: #1d1915;
-  --bg-input: #100e0c;
-  --border: #3a332b;
-  --border-soft: #2a251f;
-  --text: #ece3d4;
-  --text-dim: #a2957f;
-  --gold: #d8a94e;
-  --gold-bright: #f0c86e;
-  --red: #e06c5a;
-  --red-soft: rgba(224, 108, 90, 0.14);
-  --green: #8fc98a;
-  --green-soft: rgba(143, 201, 138, 0.12);
-  --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  --bg: #0f0f10;
+  --bg-raised: #171718;
+  --bg-input: #121213;
+  --border: #343434;
+  --border-soft: #262626;
+  --text: #e9e9e9;
+  --text-dim: #9c9c9c;
+  --accent: #c0c0c0;
+  --accent-bright: #e2e2e2;
+  --red: #c97a70;
+  --red-soft: rgba(201, 122, 112, 0.14);
+  --green: #92b58f;
+  --green-soft: rgba(146, 181, 143, 0.12);
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
   --radius: 10px;
   --font-display: 'Cinzel', Georgia, 'Times New Roman', serif;
   --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -34,7 +34,7 @@ body {
   margin: 0;
   min-height: 100vh;
   background:
-    radial-gradient(1200px 500px at 50% -150px, rgba(216, 169, 78, 0.08), transparent 70%),
+    radial-gradient(1200px 500px at 50% -150px, rgba(189, 189, 189, 0.08), transparent 70%),
     var(--bg);
   color: var(--text);
   font-family: var(--font-body);
@@ -44,7 +44,7 @@ body {
 }
 
 ::selection {
-  background: rgba(216, 169, 78, 0.32);
+  background: rgba(189, 189, 189, 0.32);
 }
 
 h1,
@@ -55,7 +55,7 @@ h2 {
 }
 
 a {
-  color: var(--gold);
+  color: var(--accent);
 }
 
 .container {
@@ -81,7 +81,7 @@ a {
   position: sticky;
   top: 0;
   z-index: 60;
-  background: rgba(20, 17, 14, 0.88);
+  background: rgba(15, 15, 16, 0.88);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border-soft);
 }
@@ -115,7 +115,7 @@ a {
 }
 
 .brand-accent {
-  color: var(--gold);
+  color: var(--accent);
 }
 
 .site-nav {
@@ -139,8 +139,8 @@ a {
 }
 
 .nav-link.is-active {
-  color: var(--gold-bright);
-  background: rgba(216, 169, 78, 0.1);
+  color: var(--accent-bright);
+  background: rgba(189, 189, 189, 0.1);
 }
 
 /* ---------- Language switch: segmented EN | FR ---------- */
@@ -180,13 +180,13 @@ a {
 }
 
 .lang-seg.is-active {
-  color: var(--gold-bright);
-  background: rgba(216, 169, 78, 0.18);
+  color: var(--accent-bright);
+  background: rgba(189, 189, 189, 0.18);
 }
 
 .lang-seg:focus-visible {
   outline: none;
-  box-shadow: inset 0 0 0 2px var(--gold);
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 
 /* ---------- Intro ---------- */
@@ -230,7 +230,7 @@ a {
   gap: 8px;
 }
 
-/* Bulk "craft max: all tiers" toggle — a compact pill that lights up gold. */
+/* Bulk "craft max: all tiers" toggle — a compact pill that lights up bright. */
 .bulk-max-toggle {
   padding: 6px 12px;
   background: var(--bg-input);
@@ -246,18 +246,18 @@ a {
 
 .bulk-max-toggle:hover:not(:disabled) {
   color: var(--text);
-  border-color: var(--gold);
+  border-color: var(--accent);
 }
 
 .bulk-max-toggle.is-active {
-  color: var(--gold-bright);
-  background: rgba(216, 169, 78, 0.18);
-  border-color: var(--gold);
+  color: var(--accent-bright);
+  background: rgba(189, 189, 189, 0.18);
+  border-color: var(--accent);
 }
 
 .bulk-max-toggle:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px var(--gold);
+  box-shadow: 0 0 0 2px var(--accent);
 }
 
 .bulk-max-toggle:disabled {
@@ -277,7 +277,7 @@ a {
 }
 
 .craft-count {
-  color: var(--gold-bright);
+  color: var(--accent-bright);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -321,13 +321,13 @@ a {
 }
 
 .mode-btn.is-active {
-  color: var(--gold-bright);
-  background: rgba(216, 169, 78, 0.18);
+  color: var(--accent-bright);
+  background: rgba(189, 189, 189, 0.18);
 }
 
 .mode-btn:focus-visible {
   outline: none;
-  box-shadow: inset 0 0 0 2px var(--gold);
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 
 /* ---------- Form controls ---------- */
@@ -353,13 +353,13 @@ a {
 }
 
 .text-input::placeholder {
-  color: #6f6455;
+  color: #6e6e6e;
 }
 
 .text-input:focus {
   outline: none;
-  border-color: var(--gold);
-  box-shadow: 0 0 0 3px rgba(216, 169, 78, 0.18);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(189, 189, 189, 0.18);
 }
 
 .text-input:disabled {
@@ -460,12 +460,12 @@ a {
 }
 
 .stepper-btn:hover:not(:disabled) {
-  background: rgba(216, 169, 78, 0.18);
-  color: var(--gold-bright);
+  background: rgba(189, 189, 189, 0.18);
+  color: var(--accent-bright);
 }
 
 .stepper-btn:active:not(:disabled) {
-  background: rgba(216, 169, 78, 0.32);
+  background: rgba(189, 189, 189, 0.32);
 }
 
 .stepper-btn:disabled {
@@ -482,7 +482,7 @@ a {
 }
 
 .recipe-hint strong {
-  color: var(--gold-bright);
+  color: var(--accent-bright);
   font-weight: 600;
 }
 
@@ -509,12 +509,36 @@ a {
 }
 
 .btn-ghost:hover:not(:disabled) {
-  border-color: var(--gold);
-  color: var(--gold);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .btn-ghost:disabled {
   opacity: 0.45;
+  cursor: default;
+}
+
+/* Primary action: solid light gray — the flip Scan button. */
+.btn-primary {
+  padding: 10px 20px;
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 9px;
+  color: #141414;
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--accent-bright);
+  border-color: var(--accent-bright);
+}
+
+.btn-primary:disabled {
+  opacity: 0.5;
   cursor: default;
 }
 
@@ -573,7 +597,7 @@ a {
 }
 
 .combo-menu::-webkit-scrollbar-thumb {
-  background: #3a332b;
+  background: #343434;
   border: 3px solid var(--bg-raised);
   border-radius: 6px;
 }
@@ -588,11 +612,11 @@ a {
 }
 
 .combo-option.is-active {
-  background: rgba(216, 169, 78, 0.14);
+  background: rgba(189, 189, 189, 0.14);
 }
 
 .combo-option[aria-selected='true'] .opt-name {
-  color: var(--gold-bright);
+  color: var(--accent-bright);
 }
 
 .opt-icon {
@@ -609,9 +633,9 @@ a {
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.03em;
-  color: var(--gold);
-  background: rgba(216, 169, 78, 0.12);
-  border: 1px solid rgba(216, 169, 78, 0.32);
+  color: var(--accent);
+  background: rgba(189, 189, 189, 0.12);
+  border: 1px solid rgba(189, 189, 189, 0.32);
   border-radius: 5px;
 }
 
@@ -673,15 +697,15 @@ a {
 }
 
 .materials-table tr.is-target {
-  background: rgba(216, 169, 78, 0.07);
+  background: rgba(189, 189, 189, 0.07);
 }
 
 .materials-table tr.is-target td:first-child {
-  box-shadow: inset 3px 0 0 var(--gold);
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 
 .materials-table tr.is-short td:first-child {
-  box-shadow: inset 3px 0 0 rgba(224, 108, 90, 0.55);
+  box-shadow: inset 3px 0 0 rgba(201, 122, 112, 0.55);
 }
 
 .cell-resource {
@@ -711,9 +735,9 @@ a {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--gold);
-  background: rgba(216, 169, 78, 0.12);
-  border: 1px solid rgba(216, 169, 78, 0.32);
+  color: var(--accent);
+  background: rgba(189, 189, 189, 0.12);
+  border: 1px solid rgba(189, 189, 189, 0.32);
   border-radius: 999px;
   vertical-align: middle;
 }
@@ -790,7 +814,7 @@ a {
 }
 
 .empty-mark {
-  color: var(--gold);
+  color: var(--accent);
   opacity: 0.55;
   margin-bottom: 12px;
 }
@@ -823,7 +847,7 @@ a {
 
 /* ---------- Focus visibility ---------- */
 :focus-visible {
-  outline: 2px solid rgba(216, 169, 78, 0.75);
+  outline: 2px solid rgba(189, 189, 189, 0.75);
   outline-offset: 2px;
 }
 
@@ -905,11 +929,11 @@ a {
 
   .materials-table tr.is-target,
   .materials-table tr.is-short {
-    border-color: rgba(216, 169, 78, 0.42);
+    border-color: rgba(189, 189, 189, 0.42);
   }
 
   .materials-table tr.is-short {
-    border-color: rgba(224, 108, 90, 0.42);
+    border-color: rgba(201, 122, 112, 0.42);
   }
 
   .materials-table tr.is-target td:first-child,
@@ -1022,7 +1046,7 @@ a {
 }
 
 .bulk-plan-qty {
-  color: var(--gold-bright);
+  color: var(--accent-bright);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   font-size: 1.1rem;
@@ -1030,6 +1054,50 @@ a {
 
 .bulk-plan-name {
   font-weight: 500;
+}
+
+/* Screenshot import: the review list shown between the image and the grid. */
+.import-panel {
+  border-color: var(--accent);
+}
+
+.import-error {
+  margin: 0;
+  color: var(--red);
+  font-size: 0.92rem;
+}
+
+.import-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.import-row {
+  display: grid;
+  grid-template-columns: 24px 1fr 120px;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-soft);
+  border-radius: 8px;
+}
+
+.import-name {
+  overflow: hidden;
+  font-size: 0.9rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Drop target: the stock panel lights up while a screenshot hovers over it. */
+.panel.is-dragging {
+  outline: 2px dashed var(--accent);
+  outline-offset: -6px;
 }
 
 /* Responsive bulk */
@@ -1066,5 +1134,233 @@ a {
 @media (max-width: 420px) {
   .bulk-line {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---------- Flip tool ---------- */
+/* Server / city / tax selects share a row with the Scan button. */
+.flip-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1.1fr) auto;
+  gap: 16px;
+  align-items: end;
+}
+
+.flip-scan {
+  /* Match the select height so the row sits on one baseline. */
+  padding-block: 11px;
+  white-space: nowrap;
+}
+
+/* Category checkboxes as pill chips. */
+.flip-cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 18px 0 0;
+  padding: 0;
+  border: none;
+}
+
+.flip-cats .field-label {
+  flex-basis: 100%;
+  margin-bottom: 2px;
+}
+
+.flip-cat {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 13px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text-dim);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
+}
+
+.flip-cat:hover {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.flip-cat:has(input:checked) {
+  color: var(--accent-bright);
+  background: rgba(189, 189, 189, 0.14);
+  border-color: rgba(189, 189, 189, 0.5);
+}
+
+.flip-cat:has(input:focus-visible) {
+  outline: 2px solid rgba(189, 189, 189, 0.75);
+  outline-offset: 2px;
+}
+
+.flip-cat:has(input:disabled) {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Visually hidden but still focusable — the chip carries the label. */
+.flip-cat input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.flip-cat-count {
+  color: var(--text-dim);
+  font-size: 0.74rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.flip-note {
+  margin: 16px 0 0;
+  color: var(--text-dim);
+  font-size: 0.86rem;
+}
+
+.flip-progress {
+  margin: 16px 0 0;
+  color: var(--accent-bright);
+  font-size: 0.92rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.flip-count {
+  color: var(--text-dim);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Quality rule reminder above the cards. */
+.flip-rule {
+  margin: 4px 0 14px;
+  color: var(--text-dim);
+  font-size: 0.8rem;
+}
+
+/* One card per trade. */
+.flip-list {
+  display: grid;
+  gap: 12px;
+}
+
+.flip-card {
+  display: grid;
+  gap: 9px;
+  padding: 14px 16px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.flip-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.flip-head .res-icon {
+  flex: none;
+  margin-right: 0;
+}
+
+.flip-name {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.flip-profit {
+  display: flex;
+  align-items: baseline;
+  flex: none;
+  gap: 9px;
+  font-variant-numeric: tabular-nums;
+}
+
+.flip-profit-value {
+  color: var(--green);
+  font-weight: 700;
+}
+
+.flip-margin {
+  color: var(--accent-bright);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+/* Buy / sell legs: label · quality · price · where · when. */
+.flip-leg {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-dim);
+  font-size: 0.87rem;
+}
+
+.flip-leg-tag {
+  min-width: 4.5em;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+
+.flip-leg .tag {
+  margin-left: 0;
+}
+
+.flip-price {
+  color: var(--text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.flip-where {
+  color: var(--text-dim);
+}
+
+.flip-time {
+  margin-left: auto;
+  font-size: 0.76rem;
+  opacity: 0.75;
+}
+
+.flip-foot {
+  margin: 0;
+  color: var(--text-dim);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 720px) {
+  .flip-controls {
+    grid-template-columns: 1fr;
+  }
+
+  .flip-scan {
+    width: 100%;
+  }
+
+  .flip-time {
+    margin-left: 0;
   }
 }

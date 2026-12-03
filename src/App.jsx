@@ -1,6 +1,20 @@
+import { lazy, Suspense, useEffect, useState } from 'react'
 import RefiningTool from './tools/RefiningTool.jsx'
 import BrandMark from './components/BrandMark.jsx'
 import { I18nProvider, useI18n } from './i18n.jsx'
+
+// The flip tool ships its own 650 KB item catalog — load it only when
+// someone actually opens that page.
+const FlipTool = lazy(() => import('./tools/FlipTool.jsx'))
+
+const ROUTES = {
+  '#refining': 'refining',
+  '#flip': 'flip',
+}
+
+function routeFromHash() {
+  return ROUTES[window.location.hash] ?? 'refining'
+}
 
 export default function App() {
   return (
@@ -12,6 +26,25 @@ export default function App() {
 
 function AppShell() {
   const { t, lang, setLang } = useI18n()
+  const [route, setRoute] = useState(routeFromHash)
+
+  useEffect(() => {
+    const onHash = () => setRoute(routeFromHash())
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+
+  // Per-route document title and meta description; the i18n layer owns the
+  // language switch and writes <html lang>.
+  useEffect(() => {
+    const flip = route === 'flip'
+    document.title = t(flip ? 'docTitleFlip' : 'docTitle')
+    document
+      .querySelector('meta[name="description"]')
+      ?.setAttribute('content', t(flip ? 'docDescriptionFlip' : 'docDescription'))
+  }, [route, t])
+
+  const isActive = (name) => (route === name ? 'is-active' : '')
 
   return (
     <div className="app">
@@ -24,8 +57,19 @@ function AppShell() {
             </span>
           </a>
           <nav className="site-nav" aria-label={t('navLabel')}>
-            <a className="nav-link is-active" href="#refining" aria-current="page">
+            <a
+              className={`nav-link ${isActive('refining')}`}
+              href="#refining"
+              aria-current={route === 'refining' ? 'page' : undefined}
+            >
               {t('navLink')}
+            </a>
+            <a
+              className={`nav-link ${isActive('flip')}`}
+              href="#flip"
+              aria-current={route === 'flip' ? 'page' : undefined}
+            >
+              {t('navLinkFlip')}
             </a>
             <div className="lang-switch" role="group" aria-label={t('langGroup')}>
               <span className="lang-segments">
@@ -53,12 +97,24 @@ function AppShell() {
         </div>
       </header>
 
-      <main className="container main" id="refining">
+      <main className="container main" id={route}>
         <div className="page-intro">
-          <h1>{t('title')}</h1>
-          <p className="lede">{t('lede')}</p>
+          <h1>{t(route === 'flip' ? 'titleFlip' : 'title')}</h1>
+          <p className="lede">{t(route === 'flip' ? 'ledeFlip' : 'lede')}</p>
         </div>
-        <RefiningTool />
+        {route === 'flip' ? (
+          <Suspense
+            fallback={
+              <div className="empty-state">
+                <p className="empty-text">{t('loading')}</p>
+              </div>
+            }
+          >
+            <FlipTool />
+          </Suspense>
+        ) : (
+          <RefiningTool />
+        )}
       </main>
 
       <footer className="site-footer">

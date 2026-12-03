@@ -2,6 +2,18 @@
 import { computeRequirements } from './src/lib/calculate.js'
 import { bulkCompute } from './src/lib/bulk.js'
 import {
+  RAW_IDS,
+  REFINED_IDS,
+  detectCells,
+  iconTemplate,
+  matchRegion,
+  mergeStacks,
+  mergeStock,
+  ncc,
+  normalizeRgb,
+  quantityFromText,
+} from './src/lib/screenshotImport.js'
+import {
   enchantOptions,
   iconOf,
   isValidTarget,
@@ -11,6 +23,18 @@ import {
   parseId,
   resourceName,
 } from './src/data/resources.js'
+import { MARKET_ITEMS } from './src/data/marketItems.js'
+import {
+  BLACK_MARKET,
+  CITIES,
+  HOSTS,
+  SALES_TAX,
+  buildBatches,
+  computeFlip,
+  priceUrl,
+  rankFlips,
+  timeAgo,
+} from './src/lib/market.js'
 
 const fail = (msg) => {
   console.error('FAIL:', msg)
@@ -442,6 +466,342 @@ const eq = (actual, expected, label) => {
   const { plans, rows } = bulkCompute({}, { craftMaxAll: true })
   eq(plans.length, 0, 'maxall: empty stock → no plans')
   eq(rows.length, 0, 'maxall: empty stock → no rows')
+}
+
+// --- Screenshot import: template set ------------------------------------
+{
+  eq(RAW_IDS.length, 130, 'import: 130 raw template ids')
+  eq(RAW_IDS.includes('stone:2:raw'), true, 'import: plain T2 stone included')
+  eq(RAW_IDS.includes('ore:8:raw@4'), true, 'import: pristine T8 ore included')
+  eq(RAW_IDS.includes('stone:4:raw@3'), true, 'import: stone .3 included')
+  eq(RAW_IDS.includes('stone:8:raw@4'), false, 'import: stone has no .4')
+  eq(RAW_IDS.includes('ore:3:raw@1'), false, 'import: no enchanted raw below T4')
+
+  eq(REFINED_IDS.length, 130, 'import: 130 refined template ids')
+  eq(REFINED_IDS.includes('ore:5:refined@4'), true, 'import: pristine bar included')
+  eq(REFINED_IDS.includes('stone:5:refined'), true, 'import: plain block included')
+  eq(REFINED_IDS.includes('ore:3:refined@1'), false, 'import: no enchanted refined below T4')
+}
+
+// --- Screenshot import: vectors, matching, grid, stock merging ----------
+// Deterministic RGBA image builder: fn(x, y) → [r, g, b].
+const mkImg = (w, h, fn) => {
+  const data = new Uint8ClampedArray(w * h * 4)
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const [r, g, b] = fn(x, y)
+      const p = (y * w + x) * 4
+      data[p] = r
+      data[p + 1] = g
+      data[p + 2] = b
+      data[p + 3] = 255
+    }
+  }
+  return { width: w, height: h, data }
+}
+const pat = (x, y) => (x * 31 + y * 17 + x * y * 7) % 256
+const sumSq = (v) => v.reduce((acc, x) => acc + x * x, 0)
+
+{
+  const flat = normalizeRgb(mkImg(8, 8, () => [120, 120, 120]), 0, 0, 8, 8)
+  eq([...flat].every((v) => v === 0), true, 'import: flat region → zero vector')
+
+  const varied = normalizeRgb(mkImg(64, 64, (x, y) => [pat(x, y), pat(x, y), pat(x, y)]), 0, 0, 64, 64)
+  eq(Math.abs(sumSq(varied) - 1) < 1e-4, true, 'import: vector is unit length')
+  eq(Math.abs(ncc(varied, varied) - 1) < 1e-6, true, 'import: ncc with itself = 1')
+}
+
+{
+  const tpl = mkImg(32, 32, (x, y) => [pat(x, y), pat(x, y), pat(x, y)])
+  const templates = [{ id: 'ore:5:raw', raw: true, vec: iconTemplate(tpl) }]
+  const shot = mkImg(96, 96, (x, y) => {
+    if (x >= 32 && x < 64 && y >= 32 && y < 64) return [pat(x - 32, y - 32), pat(x - 32, y - 32), pat(x - 32, y - 32)]
+    return [10, 10, 10]
+  })
+
+  const hit = matchRegion(shot, { x: 32, y: 32, w: 32, h: 32 }, templates, { minScore: 0.7 })
+  eq(hit?.id, 'ore:5:raw', 'import: pattern region identified')
+  eq(hit.score > 0.99, true, 'import: exact match scores ~1')
+
+  const miss = matchRegion(shot, { x: 0, y: 0, w: 32, h: 32 }, templates, { minScore: 0.7 })
+  eq(miss, null, 'import: empty region rejected')
+
+  // A two-pixel-off box is recovered by the shift search.
+  const shifted = matchRegion(shot, { x: 34, y: 34, w: 32, h: 32 }, templates, {
+    minScore: 0.7,
+    shifts: [-2, 0, 2],
+  })
+  eq(shifted?.id, 'ore:5:raw', 'import: shift search recovers an off-by-two box')
+
+  // Fractional rects must not index pixel data with floats — that would
+  // NaN-poison the vector and silently kill all matches.
+  const floatVec = normalizeRgb(shot, 32.4, 32.4, 31.2, 31.2)
+  eq([...floatVec].some(Number.isNaN), false, 'import: fractional rect produces no NaN')
+  // And with an image-like (smooth) pattern, a fractional box still matches:
+  // nearest-sampling drift costs a little correlation, not everything.
+  const smooth = (x, y) => 128 + 90 * Math.sin(x / 5) * Math.cos(y / 6)
+  const smoothTpl = mkImg(32, 32, (x, y) => [smooth(x, y), smooth(x, y), smooth(x, y)])
+  const smoothTemplates = [{ id: 'ore:5:raw', raw: true, vec: iconTemplate(smoothTpl) }]
+  const smoothShot = mkImg(96, 96, (x, y) => {
+    if (x >= 32 && x < 64 && y >= 32 && y < 64) return [smooth(x - 32, y - 32), smooth(x - 32, y - 32), smooth(x - 32, y - 32)]
+    return [10, 10, 10]
+  })
+  const floatHit = matchRegion(smoothShot, { x: 32.4, y: 32.4, w: 31.2, h: 31.2 }, smoothTemplates, { minScore: 0.7 })
+  eq(floatHit?.id, 'ore:5:raw', 'import: fractional rect still matches')
+}
+
+{
+  // Synthetic chest: 60×60 slots on a 70px pitch (10px gaps), from (30, 40).
+  const img = mkImg(600, 400, (x, y) => {
+    const sx = (((x - 30) % 70) + 70) % 70
+    const sy = (((y - 40) % 70) + 70) % 70
+    const v = sx < 60 && sy < 60 ? 90 : 24
+    return [v, v, v]
+  })
+  const cells = detectCells(img)
+  eq(cells.length > 0, true, 'import: synthetic grid detected')
+  const xs = [...new Set(cells.map((c) => c.x))].sort((a, b) => a - b)
+  eq(xs.length >= 7, true, 'import: several slot columns found')
+  eq(
+    xs.every((x, i) => i === 0 || x - xs[i - 1] === 70),
+    true,
+    'import: column pitch recovered (70px)',
+  )
+  // Some box must contain the centre of the first slot column (x=60).
+  eq(cells.some((c) => c.x <= 60 && 60 < c.x + c.w), true, 'import: slots fall inside boxes')
+
+  eq(detectCells(mkImg(120, 120, () => [40, 40, 40])).length, 0, 'import: featureless image → no grid')
+
+  // Template-validated detection on a chest-like image: 60px content blocks
+  // on a 70px lattice with 10px gaps, different smooth patterns per cell (like
+  // mixed icons), so only the cell borders align across the image. With the
+  // matching template set, validation must recover the phase whose boxes land
+  // on the content blocks.
+  const cellPat = (seed, x, y) =>
+    128 + 55 * Math.sin(x / 8 + seed * 1.7) * Math.cos(y / 10 + seed * 0.9) + 35 * Math.sin((x + 1.3 * y) / 6 + seed)
+  const patterned = mkImg(490, 350, (x, y) => {
+    const px = (((x - 30) % 70) + 70) % 70
+    const py = (((y - 40) % 70) + 70) % 70
+    if (px >= 60 || py >= 60) return [24, 24, 24]
+    const cx = Math.floor((x - 30) / 70)
+    const cy = Math.floor((y - 40) / 70)
+    const seed = (((cx * 7 + cy * 13) % 4) + 4) % 4
+    const v = cellPat(seed, px, py)
+    return [v, v, v]
+  })
+  const templates = [0, 1, 2, 3].map((seed) => ({
+    id: `ore:5:raw@${seed}`,
+    raw: true,
+    // Content only — a template cropped to the icon art, exactly like the
+    // cells are cropped to theirs by bandBbox.
+    vec: iconTemplate(mkImg(60, 60, (x, y) => {
+      const v = cellPat(seed, x, y)
+      return [v, v, v]
+    })),
+  }))
+  const validated = detectCells(patterned, templates)
+  eq(validated.length > 0, true, 'import: validated detection finds a grid')
+  const vHit = matchRegion(patterned, validated[0], templates, { shifts: [0], minScore: -Infinity })
+  eq(vHit.score > 0.9, true, 'import: validated phase matches its template')
+}
+
+{
+  eq(quantityFromText('1234'), 1234, 'import: digits parse')
+  eq(quantityFromText('1,234'), 1234, 'import: separators stripped')
+  eq(quantityFromText('abc'), null, 'import: no digits → null')
+
+  eq(mergeStacks([{ id: 'a', quantity: 2 }, { id: 'a', quantity: 3 }, { id: 'b', quantity: 0 }]).length, 1, 'import: stacks summed per id')
+  eq(mergeStacks([{ id: 'a', quantity: 2 }, { id: 'a', quantity: 3 }])[0].quantity, 5, 'import: same id adds up')
+
+  const merged = mergeStock(
+    { 'ore:5:raw': '10', 'wood:2:raw': '' },
+    [{ id: 'ore:5:raw', quantity: 5 }, { id: 'ore:5:raw', quantity: 3 }, { id: 'wood:2:raw', quantity: 7 }],
+  )
+  eq(merged['ore:5:raw'], '18', 'import: adds to what is already there')
+  eq(merged['wood:2:raw'], '7', 'import: empty cell becomes the detected amount')
+}
+
+// --- Flip: item catalog --------------------------------------------------
+{
+  eq(MARKET_ITEMS.length, 7014, 'market: 7014 T4–T8 gear/tool items')
+  const cats = new Set(MARKET_ITEMS.map((r) => r[3]))
+  eq(
+    JSON.stringify([...cats].sort()),
+    '["armor","bags","capes","offhands","tools","weapons"]',
+    'market: exactly the six BM-active categories',
+  )
+  eq(
+    MARKET_ITEMS.every((r) => /^T[4-8]_/.test(r[0]) && r[1] && r[2] && r[3]),
+    true,
+    'market: every row is T4–T8 with EN, FR and a category',
+  )
+  eq(new Set(MARKET_ITEMS.map((r) => r[0])).size, MARKET_ITEMS.length, 'market: no duplicate ids')
+}
+
+// --- Flip: batching keeps URLs under the API's 4096-char limit -----------
+{
+  const ids = MARKET_ITEMS.map((r) => r[0])
+  const batches = buildBatches(ids)
+  eq(
+    batches.flat().length,
+    ids.length,
+    'market: batches cover every id once, in order',
+  )
+  eq(
+    JSON.stringify(batches.flat()) === JSON.stringify(ids),
+    true,
+    'market: batch order preserved',
+  )
+  eq(batches.length > 25 && batches.length < 60, true, `market: ~30 batches (got ${batches.length})`)
+  eq(
+    batches.every((b) => priceUrl(HOSTS.europe, b, 'Fort Sterling').length < 4096),
+    true,
+    'market: every batch URL stays under 4096 chars',
+  )
+}
+
+// --- Flip: profit math ---------------------------------------------------
+{
+  // Buy at 1000 in city, BM pays 1200, Premium tax 4% → proceeds 1152.
+  const city = { sell_price_min: 1000 }
+  const bm = { buy_price_max: 1200 }
+  const flip = computeFlip(city, bm, SALES_TAX.premium)
+  eq(flip.buy, 1000, 'flip: buy = city sell price min')
+  eq(flip.sell, 1200, 'flip: sell = BM buy price max')
+  eq(flip.tax, 48, 'flip: tax = 4% of 1200')
+  eq(flip.profit, 152, 'flip: profit = 1152 − 1000')
+  eq(Math.abs(flip.margin - 0.152) < 1e-9, true, 'flip: margin = profit / buy')
+
+  const noPrem = computeFlip(city, bm, SALES_TAX.normal)
+  eq(noPrem.tax, 96, 'flip: no-premium tax = 8% of 1200')
+  eq(noPrem.profit, 104, 'flip: profit = 1104 − 1000')
+
+  eq(computeFlip(city, { buy_price_max: 1040 }, SALES_TAX.normal), null, 'flip: break-even filtered out')
+  eq(computeFlip({ sell_price_min: 0 }, bm, SALES_TAX.premium), null, 'flip: no city order → null')
+  eq(computeFlip(city, { buy_price_max: 0 }, SALES_TAX.premium), null, 'flip: no BM order → null')
+  eq(computeFlip(null, null, SALES_TAX.premium), null, 'flip: missing rows → null')
+}
+
+// --- Flip: quality-aware ranking -----------------------------------------
+{
+  // City sells q1 at 1000; the BM buys q1 at 1200 and q5 at 99999.
+  // A normal item can only fill orders up to quality 1 — never the q5 order.
+  const rows = [
+    {
+      item_id: 'T4_2H_BOW',
+      quality: 1,
+      city: 'Lymhurst',
+      sell_price_min: 1000,
+      sell_price_min_date: '2026-12-03T10:00:00',
+      buy_price_max: 0,
+    },
+    {
+      item_id: 'T4_2H_BOW',
+      quality: 1,
+      city: BLACK_MARKET,
+      buy_price_max: 1200,
+      buy_price_max_date: '2026-12-03T09:30:00',
+      sell_price_min: 0,
+    },
+    { item_id: 'T4_2H_BOW', quality: 5, city: BLACK_MARKET, buy_price_max: 99999 },
+    // Losing trade: 400 × 0.96 < 500.
+    { item_id: 'T4_AXE', quality: 1, city: 'Lymhurst', sell_price_min: 500 },
+    { item_id: 'T4_AXE', quality: 1, city: BLACK_MARKET, buy_price_max: 400 },
+  ]
+  const flips = rankFlips(rows, 'Lymhurst', SALES_TAX.premium)
+  eq(flips.length, 1, 'rank: only profitable trades survive')
+  eq(flips[0].id, 'T4_2H_BOW', 'rank: the losing axe is filtered out')
+  eq(flips[0].buyQuality, 1, 'rank: buy quality from the city row')
+  eq(flips[0].sellQuality, 1, 'rank: cannot fill a higher-quality order')
+  eq(flips[0].sell, 1200, 'rank: ignores the unfillable q5 order')
+  eq(flips[0].buyDate, '2026-12-03T10:00:00', 'rank: carries the city price date')
+  eq(flips[0].sellDate, '2026-12-03T09:30:00', 'rank: carries the BM price date')
+}
+
+{
+  // Masterpiece in the city (5000); the BM only has Good (6000) and
+  // Outstanding (5500) orders — both fillable, the better one wins.
+  const rows = [
+    { item_id: 'X', quality: 5, city: 'Lymhurst', sell_price_min: 5000 },
+    { item_id: 'X', quality: 3, city: BLACK_MARKET, buy_price_max: 5500 },
+    { item_id: 'X', quality: 2, city: BLACK_MARKET, buy_price_max: 6000 },
+  ]
+  const flips = rankFlips(rows, 'Lymhurst', SALES_TAX.premium)
+  eq(flips.length, 1, 'rank: one trade per buy quality')
+  eq(flips[0].buyQuality, 5, 'rank: buys a masterpiece')
+  eq(flips[0].sellQuality, 2, 'rank: a better item fills the lower order')
+  eq(flips[0].sell, 6000, 'rank: picks the highest qualifying order (5500 loses)')
+  eq(flips[0].profit, 760, 'rank: 6000 × 0.96 − 5000')
+}
+
+{
+  // Good item (q2); the BM has a Normal order at 1100 and an Outstanding
+  // one at 90000 — only the lower order is fillable.
+  const rows = [
+    { item_id: 'Z', quality: 2, city: 'Lymhurst', sell_price_min: 1000 },
+    { item_id: 'Z', quality: 1, city: BLACK_MARKET, buy_price_max: 1100 },
+    { item_id: 'Z', quality: 3, city: BLACK_MARKET, buy_price_max: 90000 },
+  ]
+  const flips = rankFlips(rows, 'Lymhurst', SALES_TAX.premium)
+  eq(flips.length, 1, 'rank: higher-quality BM orders are unreachable')
+  eq(flips[0].sellQuality, 1, 'rank: never fills an order above its own quality')
+  eq(flips[0].sell, 1100, 'rank: takes the fillable order')
+}
+
+{
+  // Two sellable city qualities against one BM order → two separate trades.
+  const rows = [
+    { item_id: 'Y', quality: 1, city: 'Lymhurst', sell_price_min: 1000 },
+    { item_id: 'Y', quality: 5, city: 'Lymhurst', sell_price_min: 2000 },
+    { item_id: 'Y', quality: 1, city: BLACK_MARKET, buy_price_max: 3000 },
+  ]
+  const flips = rankFlips(rows, 'Lymhurst', SALES_TAX.premium)
+  eq(flips.length, 2, 'rank: every city quality becomes its own trade')
+  eq(flips[0].buyQuality, 1, 'rank: highest profit first (1880 > 880)')
+  eq(flips[1].buyQuality, 5, 'rank: the masterpiece trade sorts second')
+}
+
+{
+  // Sorting: bigger profit first.
+  const ranked = rankFlips(
+    [
+      { item_id: 'A', quality: 1, city: 'Lymhurst', sell_price_min: 100 },
+      { item_id: 'A', quality: 1, city: BLACK_MARKET, buy_price_max: 130 },
+      { item_id: 'B', quality: 1, city: 'Lymhurst', sell_price_min: 100 },
+      { item_id: 'B', quality: 1, city: BLACK_MARKET, buy_price_max: 5000 },
+    ],
+    'Lymhurst',
+    SALES_TAX.premium,
+  )
+  eq(ranked[0].id, 'B', 'rank: highest profit sorts first')
+  eq(ranked[1].id, 'A', 'rank: lower profit sorts second')
+  eq(CITIES.length, 7, 'market: 7 selectable cities')
+}
+
+// --- Flip: price-update timestamps ---------------------------------------
+{
+  const now = Date.parse('2026-12-03T12:00:00Z')
+  eq(timeAgo(undefined, now), null, 'timeAgo: missing date → null')
+  eq(timeAgo('not a date', now), null, 'timeAgo: unparseable → null')
+  eq(timeAgo('', now), null, 'timeAgo: empty string → null')
+  eq(
+    JSON.stringify(timeAgo('2026-12-03T11:59:40', now)),
+    '{"n":0,"unit":"now"}',
+    'timeAgo: under a minute → now',
+  )
+  eq(JSON.stringify(timeAgo('2026-12-03T11:30:00', now)), '{"n":30,"unit":"min"}', 'timeAgo: 30 min')
+  eq(JSON.stringify(timeAgo('2026-12-03T07:00:00', now)), '{"n":5,"unit":"h"}', 'timeAgo: 5 h')
+  eq(JSON.stringify(timeAgo('2026-12-01T12:00:00', now)), '{"n":2,"unit":"d"}', 'timeAgo: 2 d')
+  eq(
+    JSON.stringify(timeAgo('2026-12-03T11:59:40Z', now)),
+    '{"n":0,"unit":"now"}',
+    'timeAgo: respects an explicit Z',
+  )
+  eq(
+    JSON.stringify(timeAgo('2026-12-03T13:30:00', now)),
+    '{"n":0,"unit":"now"}',
+    'timeAgo: future dates clamp to now',
+  )
 }
 
 console.log(process.exitCode ? '\nSome checks failed.' : '\nAll checks passed.')

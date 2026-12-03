@@ -68,6 +68,77 @@ const STRINGS = {
     craftMaxAllNote: 'Every tier crafts its maximum from the top down; the Missing list shows what you still need to gather to use all your raw at every tier.',
     craftMaxAllSummary: 'Refined output you keep at each tier once the whole stock has been refined.',
     ariaOwned: 'How many {name} you already have',
+    // Screenshot import
+    importShot: 'Import screenshot',
+    importHint:
+      'Fill the grid from a picture of your chest — recognized raw-resource stacks are added to the values already there.',
+    importTitle: 'Screenshot import',
+    importStageReading: 'Reading the screenshot…',
+    importStageGrid: 'Finding the item grid…',
+    importStageMatch: 'Identifying resources…',
+    importStageNumbers: 'Reading stack sizes…',
+    importSummary: '{count} stacks recognized — they will be added to your current stock.',
+    importApply: 'Add to stock',
+    importCancel: 'Discard',
+    importClose: 'Close',
+    importErrGrid: 'Could not find the item grid — try a screenshot that shows the chest slots clearly.',
+    importErrNone: 'No raw-resource stacks recognized in this image.',
+    importErrGeneric: 'Could not read this image — try a full-size screenshot of the chest.',
+    // Flip tool
+    docTitleFlip: 'Albion Tools · Black Market Flips',
+    docDescriptionFlip:
+      'Free Albion Online tool: scan your city’s market prices against the Black Market and list every item worth flipping for a profit after sales tax.',
+    navLinkFlip: 'Flip',
+    titleFlip: 'Black Market Flips',
+    ledeFlip:
+      'Compare live prices in your city with the Black Market and get the list of items to buy here and instant-sell there — sales tax already deducted.',
+    loading: 'Loading…',
+    flipServer: 'Server',
+    serverWest: 'West',
+    serverEast: 'East',
+    serverEurope: 'Europe',
+    flipCity: 'Your city',
+    flipTaxLabel: 'Sales tax',
+    taxPremium: 'Premium · 4%',
+    taxNormal: 'No Premium · 8%',
+    flipScan: 'Scan prices',
+    flipScanning: 'Scanning… {done}/{total}',
+    flipCategories: 'Categories',
+    cat_weapons: 'Weapons',
+    cat_armor: 'Armor',
+    cat_offhands: 'Off-hands',
+    cat_capes: 'Capes',
+    cat_bags: 'Bags',
+    cat_tools: 'Gathering tools',
+    flipNote:
+      'Profit = Black Market buy price × (1 − {tax}) − {city} sell price. {count} items scanned.',
+    flipProgress: 'Scanning batch {done} of {total}…',
+    flipErrorTitle: 'Scan failed',
+    flipErrorText: 'Could not reach the price API — check your connection and try again.',
+    flipEmptyTitle: 'No scan yet',
+    flipEmptyText:
+      'Pick your city and the categories to check, then hit “Scan prices” — we will compare {count} items for you.',
+    flipNoneTitle: 'No profitable flips right now',
+    flipNoneText:
+      'Nothing in the selected categories can be bought in {city} and sold to the Black Market for a profit. Try other categories or check back later.',
+    flipResults: 'Profitable flips',
+    flipCount: '{count} trades',
+    flipRule:
+      'You can sell a better-quality item into a lower-quality order — each buy is matched to the best order it can fill.',
+    flipLegBuy: 'Buy',
+    flipLegSell: 'Sell',
+    flipBlackMarket: 'Black Market',
+    flipUpdated: 'updated {ago}',
+    ago_now: 'just now',
+    ago_min: '{n} min ago',
+    ago_h: '{n} h ago',
+    ago_d: '{n} d ago',
+    flipTaxLine: 'Sales tax −{tax}',
+    q1: 'Normal',
+    q2: 'Good',
+    q3: 'Outstanding',
+    q4: 'Excellent',
+    q5: 'Masterpiece',
   },
   fr: {
     docTitle: 'Albion Tools · Calculateur de raffinage',
@@ -127,6 +198,77 @@ const STRINGS = {
     craftMaxAllNote: "Chaque niveau fabrique son maximum du plus haut vers le bas ; la liste Manquant indique ce que vous devez encore récolter pour utiliser tout votre stock à chaque niveau.",
     craftMaxAllSummary: 'Production raffinée conservée à chaque niveau une fois tout le stock raffiné.',
     ariaOwned: 'Combien de {name} avez-vous déjà',
+    // Screenshot import
+    importShot: 'Importer une capture',
+    importHint:
+      "Remplir la grille à partir d'une image de votre coffre — les piles de ressources reconnues sont ajoutées aux valeurs déjà présentes.",
+    importTitle: 'Import de capture',
+    importStageReading: 'Lecture de la capture…',
+    importStageGrid: "Recherche de la grille d'objets…",
+    importStageMatch: 'Identification des ressources…',
+    importStageNumbers: 'Lecture des quantités…',
+    importSummary: '{count} piles reconnues — elles seront ajoutées à votre stock actuel.',
+    importApply: 'Ajouter au stock',
+    importCancel: 'Abandonner',
+    importClose: 'Fermer',
+    importErrGrid: "Impossible de trouver la grille d'objets — essayez une capture montrant clairement les emplacements du coffre.",
+    importErrNone: 'Aucune pile de ressources reconnue sur cette image.',
+    importErrGeneric: 'Impossible de lire cette image — essayez une capture pleine taille du coffre.',
+    // Flip tool
+    docTitleFlip: 'Albion Tools · Flips Black Market',
+    docDescriptionFlip:
+      "Outil Albion Online gratuit : comparez les prix de votre ville au Black Market et obtenez la liste des objets à acheter sur place pour les revendre avec un bénéfice, taxe de vente déduite.",
+    navLinkFlip: 'Flip',
+    titleFlip: 'Flips Black Market',
+    ledeFlip:
+      "Comparez les prix en direct de votre ville au Black Market et obtenez la liste des objets à acheter ici pour les revendre instantanément — taxe de vente déjà déduite.",
+    loading: 'Chargement…',
+    flipServer: 'Serveur',
+    serverWest: 'Ouest',
+    serverEast: 'Est',
+    serverEurope: 'Europe',
+    flipCity: 'Votre ville',
+    flipTaxLabel: 'Taxe de vente',
+    taxPremium: 'Premium · 4 %',
+    taxNormal: 'Sans Premium · 8 %',
+    flipScan: 'Scanner les prix',
+    flipScanning: 'Analyse… {done}/{total}',
+    flipCategories: 'Catégories',
+    cat_weapons: 'Armes',
+    cat_armor: 'Armure',
+    cat_offhands: 'Armes secondaires',
+    cat_capes: 'Capes',
+    cat_bags: 'Sacs',
+    cat_tools: 'Outils de récolte',
+    flipNote:
+      'Bénéfice = prix d’achat au Black Market × (1 − {tax}) − prix de vente à {city}. {count} objets analysés.',
+    flipProgress: 'Analyse du lot {done} sur {total}…',
+    flipErrorTitle: 'Échec de l’analyse',
+    flipErrorText: "Impossible de joindre l’API des prix — vérifiez votre connexion et réessayez.",
+    flipEmptyTitle: 'Aucune analyse pour l’instant',
+    flipEmptyText:
+      'Choisissez votre ville et les catégories à vérifier, puis cliquez sur « Scanner les prix » — nous comparerons {count} objets pour vous.',
+    flipNoneTitle: 'Aucun flip rentable pour l’instant',
+    flipNoneText:
+      'Rien dans les catégories sélectionnées ne peut être acheté à {city} puis vendu au Black Market avec un bénéfice. Essayez d’autres catégories ou revenez plus tard.',
+    flipResults: 'Flips rentables',
+    flipCount: '{count} transactions',
+    flipRule:
+      'Un objet de meilleure qualité peut remplir une commande de qualité inférieure — chaque achat est associé à la meilleure commande disponible.',
+    flipLegBuy: 'Achat',
+    flipLegSell: 'Vente',
+    flipBlackMarket: 'Black Market',
+    flipUpdated: 'mis à jour {ago}',
+    ago_now: 'à l’instant',
+    ago_min: 'il y a {n} min',
+    ago_h: 'il y a {n} h',
+    ago_d: 'il y a {n} j',
+    flipTaxLine: 'Taxe sur la vente −{tax}',
+    q1: 'Normale',
+    q2: 'Bonne',
+    q3: 'Remarquable',
+    q4: 'Excellente',
+    q5: 'Chef-d’œuvre',
   },
 }
 
@@ -154,9 +296,7 @@ export function I18nProvider({ children }) {
       // storage unavailable — language still applies for this session
     }
     document.documentElement.lang = lang
-    const strings = STRINGS[lang]
-    document.title = strings.docTitle
-    document.querySelector('meta[name="description"]')?.setAttribute('content', strings.docDescription)
+    // <title> and the meta description are route-specific and set in App.jsx.
   }, [lang])
 
   const value = useMemo(() => {
